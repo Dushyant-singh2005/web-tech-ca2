@@ -1,0 +1,272 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: HomeScreen(),
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _screens = [
+    TaskScreen(),
+    ScheduleScreen(),
+    NotesScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _screens[_currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+        },
+        items: [
+          BottomNavigationBarItem(icon: Icon(Icons.task), label: "Tasks"),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_today), label: "Schedule"),
+          BottomNavigationBarItem(icon: Icon(Icons.note), label: "Notes"),
+        ],
+      ),
+    );
+  }
+}
+
+//////////////////// TASK SCREEN ////////////////////
+
+class Task {
+  String title;
+  DateTime dateTime;
+  bool isDone;
+
+  Task(this.title, this.dateTime, {this.isDone = false});
+}
+
+class TaskScreen extends StatefulWidget {
+  @override
+  _TaskScreenState createState() => _TaskScreenState();
+}
+
+class _TaskScreenState extends State<TaskScreen> {
+  List<Task> tasks = [];
+
+  void addTask() async {
+    String title = "";
+    DateTime? pickedDate;
+    TimeOfDay? pickedTime;
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Add Task"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: InputDecoration(labelText: "Task Title"),
+                onChanged: (value) => title = value,
+              ),
+              ElevatedButton(
+                child: Text("Pick Date"),
+                onPressed: () async {
+                  pickedDate = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.now(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                },
+              ),
+              ElevatedButton(
+                child: Text("Pick Time"),
+                onPressed: () async {
+                  pickedTime = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay.now(),
+                  );
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (title.isNotEmpty && pickedDate != null && pickedTime != null) {
+                  final dateTime = DateTime(
+                    pickedDate!.year,
+                    pickedDate!.month,
+                    pickedDate!.day,
+                    pickedTime!.hour,
+                    pickedTime!.minute,
+                  );
+
+                  setState(() {
+                    tasks.add(Task(title, dateTime));
+                  });
+                }
+                Navigator.pop(context);
+              },
+              child: Text("Add"),
+            )
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Tasks")),
+      floatingActionButton: FloatingActionButton(
+        onPressed: addTask,
+        child: Icon(Icons.add),
+      ),
+      body: ListView.builder(
+        itemCount: tasks.length,
+        itemBuilder: (context, index) {
+          final task = tasks[index];
+
+          return ListTile(
+            title: Text(
+              task.title,
+              style: TextStyle(
+                decoration:
+                    task.isDone ? TextDecoration.lineThrough : null,
+              ),
+            ),
+            subtitle: Text(task.dateTime.toString()),
+            onTap: () {
+              setState(() {
+                task.isDone = !task.isDone;
+              });
+            },
+            trailing: IconButton(
+              icon: Icon(Icons.delete),
+              onPressed: () {
+                setState(() {
+                  tasks.removeAt(index);
+                });
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+//////////////////// SCHEDULE ////////////////////
+
+class ScheduleScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text("Schedule"),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: "Today"),
+              Tab(text: "Upcoming"),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            Center(child: Text("Today's Tasks")),
+            Center(child: Text("Upcoming Tasks")),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+//////////////////// NOTES ////////////////////
+
+class NotesScreen extends StatefulWidget {
+  @override
+  _NotesScreenState createState() => _NotesScreenState();
+}
+
+class _NotesScreenState extends State<NotesScreen> {
+  List<String> notes = [];
+
+  void addNote() {
+    String note = "";
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Add Note"),
+          content: TextField(
+            onChanged: (value) => note = value,
+            decoration: InputDecoration(hintText: "Write note..."),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (note.isNotEmpty) {
+                  setState(() {
+                    notes.add(note);
+                  });
+                }
+                Navigator.pop(context);
+              },
+              child: Text("Save"),
+            )
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("Notes"),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: addNote,
+        child: Icon(Icons.add),
+      ),
+      body: GridView.builder(
+        padding: EdgeInsets.all(10),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 3 / 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: notes.length,
+        itemBuilder: (context, index) {
+          return Container(
+            padding: EdgeInsets.all(10),
+            color: Colors.blue.shade100,
+            child: Text(notes[index]),
+          );
+        },
+      ),
+    );
+  }
+}
